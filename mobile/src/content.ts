@@ -26,6 +26,19 @@ export function isSavedDraft(value: unknown): value is Draft {
     && (d.taskId === undefined || (typeof d.taskId === 'string' && /^[a-z0-9-]{8,80}$/i.test(d.taskId)));
 }
 
+/** Applying new story content must invalidate render results made from older content. */
+export function applyDraftChanges(draft: Draft, changes: Partial<Draft>): Draft {
+  const renderInputsChanged = (typeof changes.topic === 'string' && changes.topic !== draft.topic)
+    || (typeof changes.script === 'string' && changes.script !== draft.script);
+  return {
+    ...draft,
+    ...changes,
+    ...(renderInputsChanged
+      ? { taskId: undefined, status: 'draft', progress: undefined, videoUrl: undefined }
+      : {}),
+  };
+}
+
 export function makeStarterDraft(topic: string, niche: Niche, platform: Platform): Draft {
   const subject = topic.trim().replace(/\s+/g, ' ');
   if (!subject || subject.length > 500) throw new Error('Enter a topic under 500 characters.');
