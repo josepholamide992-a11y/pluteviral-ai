@@ -258,22 +258,28 @@ function AppInner() {
   async function renderVideo() {
     if (!active) return;
     if (!active.script.trim()) { setErrorMessage('Write a script before rendering.'); return; }
+    const snapshot = { id: active.id, topic: active.topic, script: active.script };
     await connected(() => startVideoJob(origin, apiKey, makeVideoPayload(active)), result => {
-      patch({ taskId: result.task_id, status: 'Rendering', progress: 0, videoUrl: undefined });
-      setNotice('Video job submitted. Use Refresh status to check progress.');
+      setDrafts(prev => prev.map(d =>
+        d.id === snapshot.id && d.topic === snapshot.topic && d.script === snapshot.script
+          ? { ...d, taskId: result.task_id, status: 'Rendering', progress: 0, videoUrl: undefined } : d
+      ));
+      setNotice('Render request completed. Use Refresh status in the matching project.');
     });
   }
 
   async function refreshStatus() {
     if (!active?.taskId) return;
-    await connected(() => readVideoJob(origin, apiKey, active.taskId!), task => {
+    const snapshot = { id: active.id, taskId: active.taskId };
+    await connected(() => readVideoJob(origin, apiKey, snapshot.taskId!), task => {
       const url = task.videos?.[0] || task.combined_videos?.[0];
-      patch({
-        status: task.state === 1 ? 'Completed' : task.state === -1 ? 'Failed' : 'Rendering',
-        progress: task.progress || 0, videoUrl: url,
-      });
+      setDrafts(prev => prev.map(project =>
+        project.id === snapshot.id && project.taskId === snapshot.taskId
+          ? { ...project, status: task.state === 1 ? 'Completed' : task.state === -1 ? 'Failed' : 'Rendering',
+            progress: task.progress ?? project.progress, ...(url ? { videoUrl: url } : {}) } : project
+      ));
       setNotice(task.state === -1 ? 'Render failed: ' + (task.error || task.failed_stage || 'Unknown error')
-        : task.state === 1 ? 'Your MP4 is ready to download.' : 'Rendering in progress.');
+        : task.state === 1 ? 'Render status refreshed.' : 'Rendering in progress.');
     });
   }
 
