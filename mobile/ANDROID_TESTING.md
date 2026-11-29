@@ -38,3 +38,10 @@ Not included in the native APK: browser-only Canvas video generation, music-file
 - This APK should only be sent to consenting **interface and storage testers**, not presented as a working full AI rendering service.
 - The feedback report intentionally excludes API keys, project topics and script text.
 - Physical-device installation and video-rendering service have separate acceptance gates.
+
+## v0.3.0 changes — planned tester build
+- Offline storyboard preview is available in the native Android creator form, without a video engine or credits.
+- Editing a project's topic or script invalidates obsolete render job IDs and previously attached video download links. Changes to a caption alone do not erase a completed render.
+- Added regression coverage for stale video invalidation.
+- The Android build pipeline must pass TypeScript, core tests, standalone APK signature/bundle verification and emulator launch before distribution.
+- Real-device testing, private backend provisioning and video generation remain independent blockers. Do not describe this APK as a working autonomous AI video generator.
