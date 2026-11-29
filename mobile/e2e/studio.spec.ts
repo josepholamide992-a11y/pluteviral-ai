@@ -26,7 +26,7 @@ test('storyboard preview works offline and follows script edits', async ({ page 
   await expect(page.getByText('FREE · WORKS OFFLINE')).toBeVisible();
   await expect(page.getByText(/1\. THE STORY/)).toBeVisible();
   await page.getByLabel('Video script').fill('A totally new sentence for the second scene.');
-  await expect(page.getByText('A totally new sentence for the second scene.')).toBeVisible();
+  await expect(page.getByText('A totally new sentence for the second scene.').last()).toBeVisible();
   await page.getByText('Hide storyboard', { exact: true }).click();
   await expect(page.getByText(/1\. THE STORY/)).toHaveCount(0);
 });
