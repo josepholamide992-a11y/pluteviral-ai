@@ -84,6 +84,23 @@ test('malformed video job responses are rejected', async () => {
   await assert.rejects(() => readVideoJob('https://video.example.com', 'secret', 'abc-12345'), /invalid task status/);
 });
 
+test('editing render inputs invalidates stale job status and completed video', () => {
+  const { applyDraftChanges } = require('../.core-test-build/content.js');
+  const original = makeStarterDraft('Original song', 'Music', 'YouTube Shorts');
+  const rendered = { ...original, taskId: 'abc-12345', videoUrl: '/old-video.mp4', status: 'Completed', progress: 100 };
+  const edited = applyDraftChanges(rendered, { script: 'A rewritten original story.' });
+  assert.equal(edited.script, 'A rewritten original story.');
+  assert.equal(edited.taskId, undefined);
+  assert.equal(edited.videoUrl, undefined);
+  assert.equal(edited.progress, undefined);
+  assert.equal(edited.status, 'draft');
+
+  const captionOnly = applyDraftChanges(rendered, { caption: 'New description' });
+  assert.equal(captionOnly.videoUrl, rendered.videoUrl, 'Caption changes do not alter rendered video');
+  assert.equal(applyDraftChanges(rendered, { topic: 'A new story' }).taskId, undefined);
+  assert.equal(applyDraftChanges(rendered, { script: rendered.script }).videoUrl, rendered.videoUrl);
+});
+
 test('restored project schema rejects invalid or tampered drafts', () => {
   const { isSavedDraft } = require('../.core-test-build/content.js');
   const valid = makeStarterDraft('Valid original content', 'Music', 'TikTok');
