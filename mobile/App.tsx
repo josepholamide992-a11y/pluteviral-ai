@@ -13,7 +13,8 @@ import { pickLocalAudio } from './src/audioPicker';
 import type { LocalAudioAsset } from './src/localAudio';
 import LocalVideoPreview from './src/LocalVideoPreview';
 import { checkServer, generateAiScript, generateMetadata, readVideoJob, startVideoJob } from './src/api';
-import { isSavedDraft, makeStarterDraft, makeVideoPayload, normalizedServerUrl, type Draft, type Niche, type Platform } from './src/content';
+import { applyDraftChanges, isSavedDraft, makeStarterDraft, makeVideoPayload, normalizedServerUrl, type Draft, type Niche, type Platform } from './src/content';
+import { buildStoryboard, storyboardDurationMs } from './src/storyboard';
 
 const INK = '#EEF2FF';
 const MUTED = '#9BA8C4';
@@ -59,6 +60,7 @@ function AppInner() {
   const localAbort = useRef<AbortController | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
   const [testerNotes, setTesterNotes] = useState('');
+  const [showStoryboard, setShowStoryboard] = useState(false);
   const [confirmDialog, setConfirmDialog] = useState<{ title: string; message: string; actionLabel: string; destructive?: boolean; onConfirm: () => void } | null>(null);
   const active = drafts.find(d => d.id === activeId);
 
@@ -113,7 +115,7 @@ function AppInner() {
     localAbort.current?.abort();
     setLocalVideo(null);
     setLocalProgress(0);
-    setDrafts(prev => prev.map(d => d.id === activeId ? { ...d, ...changes } : d));
+    setDrafts(prev => prev.map(d => d.id === activeId ? applyDraftChanges(d, changes) : d));
   }
 
   function changeTopic(value: string) {
@@ -139,6 +141,7 @@ function AppInner() {
       setLocalAudio(null);
       setLocalVideo(null);
       setLocalProgress(0);
+      setShowStoryboard(false);
       setNotice('Editable starter outline created. Add original details before rendering.');
     } catch (error) {
       setErrorMessage(String((error as Error).message));
@@ -163,6 +166,7 @@ function AppInner() {
       setPlatform(next.platform);
       setLocalVideo(null);
       setLocalAudio(null);
+      setShowStoryboard(false);
       setNotice('Sample project created. Edit the script, save it, and find it under Projects.');
       setPage('create');
     } catch (error) {
@@ -392,6 +396,7 @@ function AppInner() {
     setLocalAudio(null);
     setLocalVideo(null);
     setLocalProgress(0);
+    setShowStoryboard(false);
     setPage('create');
     setNotice('');
   }
@@ -463,6 +468,29 @@ function AppInner() {
             <Text style={styles.connectionPromptTitle}>Connect the video engine to render</Text>
             <Text style={styles.connectionPromptBody}>Your local outline works now. Video generation requires a private HTTPS MoneyPrinterTurbo server. Configure it in Settings →</Text>
           </Pressable> : null}
+          <View style={styles.storyboardCard}>
+            <Text style={styles.localKicker}>FREE · WORKS OFFLINE</Text>
+            <Text style={styles.localTitle}>Story scene preview</Text>
+            <Text style={styles.localDescription}>Review a scene-by-scene plan before creating a video. This does not render footage or use any AI credits.</Text>
+            <Action label={showStoryboard ? 'Hide storyboard' : 'Preview storyboard'} secondary onPress={() => {
+              if (!showStoryboard) {
+                try { buildStoryboard(active); setShowStoryboard(true); }
+                catch (error) { setErrorMessage('Storyboard unavailable: ' + String((error as Error).message)); }
+              } else setShowStoryboard(false);
+            }} />
+            {showStoryboard ? (() => {
+              try {
+                const scenes = buildStoryboard(active);
+                return <>
+                  <Text style={styles.localStatus}>{scenes.length} scenes · about {Math.round(storyboardDurationMs(scenes) / 1000)} seconds</Text>
+                  {scenes.map((scene, index) => <View key={index} style={styles.sceneCard}>
+                    <Text style={styles.sceneHeading}>{index + 1}. {scene.heading} · {(scene.durationMs / 1000).toFixed(1)}s</Text>
+                    <Text style={styles.sceneBody}>{scene.text}</Text>
+                  </View>)}
+                </>;
+              } catch { return <Text style={styles.help}>Your script changed. Reopen the storyboard preview once the story is ready.</Text>; }
+            })() : null}
+          </View>
           <Action label='Render 9:16 video  →' disabled={busy || localRendering || !origin || !apiKey} onPress={confirmRender} />
           {DevicePlatform.OS === 'web' ? <View style={styles.localCard}>
             <Text style={styles.localKicker}>NO SERVER · FREE EXPORT</Text>
@@ -591,6 +619,10 @@ const styles = StyleSheet.create({
   testerHeading: { color: INK, fontSize: 19, fontWeight: '900', marginTop: 9 },
   testerBody: { color: '#C8D8DD', fontSize: 12, lineHeight: 19, marginTop: 9 },
   localCard: { marginTop: 16, backgroundColor: '#1A3040', borderWidth: 1, borderColor: '#3E6472', padding: 16, borderRadius: 16 },
+  storyboardCard: { marginTop: 16, backgroundColor: '#162638', borderWidth: 1, borderColor: '#35516B', padding: 16, borderRadius: 16 },
+  sceneCard: { padding: 12, backgroundColor: '#0D192A', borderRadius: 11, marginTop: 10 },
+  sceneHeading: { color: ACCENT, fontWeight: '800', fontSize: 11, marginBottom: 5 },
+  sceneBody: { color: INK, fontSize: 12, lineHeight: 19 },
   localKicker: { fontSize: 10, color: ACCENT, fontWeight: '900', letterSpacing: 1.6 },
   localTitle: { color: INK, fontSize: 18, fontWeight: '900', marginTop: 9 },
   localDescription: { color: '#C3D6E2', fontSize: 12, lineHeight: 19, marginTop: 8 },
