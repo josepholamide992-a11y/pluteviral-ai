@@ -177,7 +177,7 @@ function AppInner() {
   async function shareTestReport() {
     const report = [
       'PLUTEVIRAL AI — ANDROID TEST REPORT',
-      'App version: 0.2.0 (internal beta)',
+      'App version: 0.3.0 (internal beta)',
       'Platform: ' + DevicePlatform.OS,
       'Projects on device: ' + drafts.length,
       'Server connection tested: ' + (serverVerified ? 'Yes' : 'No'),
@@ -431,9 +431,9 @@ function AppInner() {
         <Text style={styles.hero}>Turn one idea into your <Text style={{ color: ACCENT }}>next video.</Text></Text>
         <Text style={styles.sub}>Plan your story, polish the script and prepare captions for TikTok, Shorts or Reels.</Text>
         {DevicePlatform.OS === 'android' ? <View style={styles.testerPanel}>
-          <Text style={styles.testerEyebrow}>ANDROID INTERNAL TEST · v0.2.0</Text>
+          <Text style={styles.testerEyebrow}>ANDROID INTERNAL TEST · v0.3.0</Text>
           <Text style={styles.testerHeading}>Explore the creator studio</Text>
-          <Text style={styles.testerBody}>This build supports writing, editing, saving projects and sharing captions. AI video rendering needs a separately configured private server. The free browser-only music renderer is not available in this APK.</Text>
+          <Text style={styles.testerBody}>This build supports writing, editing, saving projects, offline storyboard preview and sharing captions. AI video rendering needs a separately configured private server. The free browser-only music renderer is not available in this APK.</Text>
           <Action label='Create sample project' secondary onPress={loadDemoProject} />
         </View> : null}
         <View style={styles.card}>
@@ -577,7 +577,7 @@ function AppInner() {
         <Text style={styles.errorText}>{errorMessage}</Text>
         <Text style={styles.errorDismiss}>Dismiss ✕</Text>
       </Pressable> : null}
-      <Text style={styles.footer}>PLUTEVIA LIMITED · PLUTEVIRAL AI · TEST BUILD 0.2.0</Text>
+      <Text style={styles.footer}>PLUTEVIA LIMITED · PLUTEVIRAL AI · TEST BUILD 0.3.0</Text>
     </ScrollView>
     <Modal visible={Boolean(confirmDialog)} transparent animationType='fade' onRequestClose={() => setConfirmDialog(null)}>
       <View style={styles.modalBackdrop}>
