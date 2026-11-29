@@ -78,3 +78,10 @@ This checklist is deliberately explicit: a successful **Expo Web** bundle is not
 - [ ] Verify v0.2.0 APK launches on emulator without fatal startup crash
 - [ ] Verify project editing and persistence on at least one real Android phone before wider distribution
 - [ ] Native offline motion video generation is NOT in the signed APK; external engine required for rendering
+
+## v0.3.0 — offline storyboard and render-state safety
+- [x] Offline storyboard preview uses the existing deterministic scene planner on Android (no AI provider or server required)
+- [x] Edit changes to script or topic invalidate obsolete render metadata and cached export URLs
+- [ ] Confirm Android 0.3.0 release APK build and emulator launch in GitHub Actions
+- [ ] Complete physical-device create/edit/save/preview/export regression testing
+- [ ] Connect and test a protected renderer before claiming native AI video output
