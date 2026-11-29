@@ -24,11 +24,11 @@ test('storyboard preview works offline and follows script edits', async ({ page 
   await page.getByText('Create starter outline', { exact: false }).click();
   await page.getByText('Preview storyboard', { exact: true }).click();
   await expect(page.getByText('FREE · WORKS OFFLINE')).toBeVisible();
-  await expect(page.getByText('THE STORY', { exact: true })).toBeVisible();
+  await expect(page.getByText(/1\\. THE STORY/)).toBeVisible();
   await page.getByLabel('Video script').fill('A totally new sentence for the second scene.');
   await expect(page.getByText('A totally new sentence for the second scene.')).toBeVisible();
   await page.getByText('Hide storyboard', { exact: true }).click();
-  await expect(page.getByText('THE STORY', { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/1\\. THE STORY/)).toHaveCount(0);
 });
 
 test('render confirmation is cancellable without calling an external API', async ({ page }) => {
