@@ -5,6 +5,9 @@ from unittest.mock import patch
 
 import pytest
 from pydantic import ValidationError
+from fastapi.testclient import TestClient
+from app import asgi
+from app.config import config
 
 from app.controllers.v1 import animation2d as api
 from app.models.exception import HttpException
@@ -78,3 +81,17 @@ def test_generates_valid_h264_video(tmp_path):
                               str(video)], capture_output=True, text=True, check=True).stdout
     assert "codec_name=h264" in details
     assert "width=360" in details and "height=640" in details
+
+def test_http_authentication_blocks_untrusted_animation_calls():
+    client = TestClient(asgi.app)
+    with patch.dict(config.app, {"api_key": "internal-test-only-secret"}):
+        with patch.dict("os.environ", {"PLUTEVIRAL_2D_RENDERING_ENABLED": "false"}):
+            missing = client.post("/api/v1/animation2d", json={"topic": "Song", "script": "Our story"})
+            wrong = client.get("/api/v1/animation2d/12345678-1234-1234-1234-123456789012",
+                               headers={"x-api-key": "bad-key"})
+            accepted = client.post("/api/v1/animation2d",
+                                   json={"topic": "Song", "script": "Our story"},
+                                   headers={"x-api-key": "internal-test-only-secret"})
+            assert missing.status_code == 401
+            assert wrong.status_code == 401
+            assert accepted.status_code == 503
