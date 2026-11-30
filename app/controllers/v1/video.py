@@ -215,6 +215,18 @@ def _parse_byte_range(
 def create_video(
     background_tasks: BackgroundTasks, request: Request, body: TaskVideoRequest
 ):
+    # A privately hosted video renderer may incur external API or GPU charges.
+    # Railway startup enables this gate; local installs remain backward compatible.
+    # Rendering is opt-in, never enabled by a mobile client request.
+    if (
+        os.environ.get("PLUTEVIRAL_PRIVATE_RENDER_GATE") == "1"
+        and os.environ.get("PLUTEVIRAL_RENDERING_ENABLED") != "true"
+    ):
+        raise HttpException(
+            task_id=base.get_task_id(request),
+            status_code=503,
+            message="Video rendering is disabled by the operator",
+        )
     return create_task(request, body, stop_at="video")
 
 
