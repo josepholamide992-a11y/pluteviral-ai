@@ -2,7 +2,7 @@ name: PluteViral AI Android tester APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/2d-animation-studio]
     paths:
       - 'mobile/**'
       - '.github/workflows/android-apk.yml'

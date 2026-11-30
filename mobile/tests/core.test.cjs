@@ -139,3 +139,25 @@ test('audio selection accepts real formats and refuses risky files', () => {
   assert.throws(() => validateAudioAsset({ name: 'silence.wav', size: 0, type: 'audio/wav' }), /empty/);
   assert.throws(() => validateAudioAsset({ name: 'huge.mp3', size: 26 * 1024 * 1024, type: 'audio/mpeg' }), /25 MB/);
 });
+
+test('2D cartoon API uses authenticated private endpoints and validates tasks', async () => {
+  const { start2DAnimation, read2DAnimation } = require('../.core-test-build/api.js');
+  const id = '12345678-1234-1234-1234-123456789012';
+  let seen = 0;
+  global.fetch = async (url, opts) => {
+    seen += 1;
+    assert.equal(opts.headers['x-api-key'], 'secret');
+    if (opts.method === 'POST') {
+      assert.equal(url, 'https://video.example.com/api/v1/animation2d');
+      assert.deepEqual(JSON.parse(opts.body), { topic: 'The story', script: 'Once upon a time.', duration_seconds: 12 });
+      return { ok: true, status: 200, json: async () => ({ status: 200, data: { task_id: id } }) };
+    }
+    assert.equal(url, 'https://video.example.com/api/v1/animation2d/' + id);
+    return { ok: true, status: 200, json: async () => ({ status: 200, data: { task_id: id, state: 1, progress: 100, videos: ['/api/v1/animation2d/' + id + '/download'] } }) };
+  };
+  assert.deepEqual(await start2DAnimation('https://video.example.com', 'secret', 'The story', 'Once upon a time.'), { task_id: id });
+  const result = await read2DAnimation('https://video.example.com', 'secret', id);
+  assert.equal(result.state, 1);
+  assert.equal(seen, 2);
+  await assert.rejects(() => read2DAnimation('https://video.example.com', 'secret', '../secret'), /Invalid animation task ID/);
+});

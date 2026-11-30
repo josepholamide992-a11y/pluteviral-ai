@@ -64,3 +64,23 @@ export async function readVideoJob(origin: string, apiKey: string, taskId: strin
   }
   return result;
 }
+
+/** Authenticated provider-free 2D animation job, independent of paid AI render APIs. */
+export async function start2DAnimation(origin: string, apiKey: string, title: string, script: string) {
+  const result = await request<{ task_id: string }>(origin, apiKey, '/api/v1/animation2d', 'POST', {
+    topic: title, script, duration_seconds: 12,
+  });
+  if (!result || !/^[a-f0-9-]{36}$/.test(result.task_id || '')) {
+    throw new Error('The animation server returned an invalid task ID.');
+  }
+  return result;
+}
+
+export async function read2DAnimation(origin: string, apiKey: string, taskId: string) {
+  if (!/^[a-f0-9-]{36}$/.test(taskId)) throw new Error('Invalid animation task ID.');
+  const result = await request<TaskStatus>(origin, apiKey, '/api/v1/animation2d/' + taskId, 'GET');
+  if (!result || result.task_id !== taskId || typeof result.state !== 'number') {
+    throw new Error('The animation server returned an invalid task status.');
+  }
+  return result;
+}

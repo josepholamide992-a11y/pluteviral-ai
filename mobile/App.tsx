@@ -12,7 +12,7 @@ import { createLocalVideo, downloadLocalVideo, type LocalVideoResult } from './s
 import { pickLocalAudio } from './src/audioPicker';
 import type { LocalAudioAsset } from './src/localAudio';
 import LocalVideoPreview from './src/LocalVideoPreview';
-import { checkServer, generateAiScript, generateMetadata, readVideoJob, startVideoJob } from './src/api';
+import { checkServer, generateAiScript, generateMetadata, readVideoJob, startVideoJob, start2DAnimation, read2DAnimation } from './src/api';
 import { applyDraftChanges, isSavedDraft, makeStarterDraft, makeVideoPayload, normalizedServerUrl, type Draft, type Niche, type Platform } from './src/content';
 import { buildStoryboard, storyboardDurationMs } from './src/storyboard';
 
@@ -177,7 +177,7 @@ function AppInner() {
   async function shareTestReport() {
     const report = [
       'PLUTEVIRAL AI — ANDROID TEST REPORT',
-      'App version: 0.3.0 (internal beta)',
+      'App version: 0.4.0 (internal beta)',
       'Platform: ' + DevicePlatform.OS,
       'Projects on device: ' + drafts.length,
       'Server connection tested: ' + (serverVerified ? 'Yes' : 'No'),
@@ -239,6 +239,33 @@ function AppInner() {
     });
   }
 
+  function confirm2D() {
+    if (!active) return;
+    setConfirmDialog({
+      title: 'Create 2D cartoon animation?',
+      message: 'This sends your original script to your private engine. No paid AI animation provider is used, but Railway hosting usage may cost money. The animation will be silent and up to 12 seconds.',
+      actionLabel: 'Create 2D animation',
+      onConfirm: () => { void render2D(); },
+    });
+  }
+
+  async function render2D() {
+    if (!active) return;
+    if (active.topic.trim().length > 120 || !active.topic.trim()
+        || !active.script.trim() || active.script.length > 850) {
+      setErrorMessage('2D cartoons need a title up to 120 characters and a script up to 850 characters.');
+      return;
+    }
+    const snapshot = { id: active.id, topic: active.topic, script: active.script };
+    await connected(() => start2DAnimation(origin, apiKey, snapshot.topic, snapshot.script), result => {
+      setDrafts(prev => prev.map(d => d.id === snapshot.id
+        && d.topic === snapshot.topic && d.script === snapshot.script
+        ? { ...d, taskId: result.task_id, renderKind: '2d', status: 'Rendering', progress: 0, videoUrl: undefined }
+        : d));
+      setNotice('2D render accepted. Refresh the status to get your MP4 when finished.');
+    });
+  }
+
   async function scriptFromAi() {
     if (!active) return;
     await connected(() => generateAiScript(origin, apiKey, active.topic), script => {
@@ -262,7 +289,7 @@ function AppInner() {
     await connected(() => startVideoJob(origin, apiKey, makeVideoPayload(active)), result => {
       setDrafts(prev => prev.map(d =>
         d.id === snapshot.id && d.topic === snapshot.topic && d.script === snapshot.script
-          ? { ...d, taskId: result.task_id, status: 'Rendering', progress: 0, videoUrl: undefined } : d
+          ? { ...d, taskId: result.task_id, renderKind: 'stock', status: 'Rendering', progress: 0, videoUrl: undefined } : d
       ));
       setNotice('Render request completed. Use Refresh status in the matching project.');
     });
@@ -271,7 +298,9 @@ function AppInner() {
   async function refreshStatus() {
     if (!active?.taskId) return;
     const snapshot = { id: active.id, taskId: active.taskId };
-    await connected(() => readVideoJob(origin, apiKey, snapshot.taskId!), task => {
+    await connected(() => active.renderKind === '2d'
+      ? read2DAnimation(origin, apiKey, snapshot.taskId!)
+      : readVideoJob(origin, apiKey, snapshot.taskId!), task => {
       const url = task.videos?.[0] || task.combined_videos?.[0];
       setDrafts(prev => prev.map(project =>
         project.id === snapshot.id && project.taskId === snapshot.taskId
@@ -437,7 +466,7 @@ function AppInner() {
         <Text style={styles.hero}>Turn one idea into your <Text style={{ color: ACCENT }}>next video.</Text></Text>
         <Text style={styles.sub}>Plan your story, polish the script and prepare captions for TikTok, Shorts or Reels.</Text>
         {DevicePlatform.OS === 'android' ? <View style={styles.testerPanel}>
-          <Text style={styles.testerEyebrow}>ANDROID INTERNAL TEST · v0.3.0</Text>
+          <Text style={styles.testerEyebrow}>ANDROID INTERNAL TEST · v0.4.0</Text>
           <Text style={styles.testerHeading}>Explore the creator studio</Text>
           <Text style={styles.testerBody}>This build supports writing, editing, saving projects, offline storyboard preview and sharing captions. AI video rendering needs a separately configured private server. The free browser-only music renderer is not available in this APK.</Text>
           <Action label='Create sample project' secondary onPress={loadDemoProject} />
@@ -496,6 +525,13 @@ function AppInner() {
                 </>;
               } catch { return <Text style={styles.help}>Your script changed. Reopen the storyboard preview once the story is ready.</Text>; }
             })() : null}
+          </View>
+          <View style={styles.storyboardCard}>
+            <Text style={styles.localKicker}>NEW · 2D CARTOON STUDIO</Text>
+            <Text style={styles.localTitle}>Turn your script into an animated MP4</Text>
+            <Text style={styles.localDescription}>Original moving character, scenery and captions. Silent 12-second 9:16 output, rendered on your private server. No external AI video credits, but hosting costs apply.</Text>
+            <Action label='Make 2D cartoon video  →' disabled={busy || localRendering || !origin || !apiKey} onPress={confirm2D} />
+            {!origin || !apiKey ? <Text style={styles.help}>Connect an authorised HTTPS animation server in Settings first.</Text> : null}
           </View>
           <Action label='Render 9:16 video  →' disabled={busy || localRendering || !origin || !apiKey} onPress={confirmRender} />
           {DevicePlatform.OS === 'web' ? <View style={styles.localCard}>
@@ -583,7 +619,7 @@ function AppInner() {
         <Text style={styles.errorText}>{errorMessage}</Text>
         <Text style={styles.errorDismiss}>Dismiss ✕</Text>
       </Pressable> : null}
-      <Text style={styles.footer}>PLUTEVIA LIMITED · PLUTEVIRAL AI · TEST BUILD 0.3.0</Text>
+      <Text style={styles.footer}>PLUTEVIA LIMITED · PLUTEVIRAL AI · TEST BUILD 0.4.0</Text>
     </ScrollView>
     <Modal visible={Boolean(confirmDialog)} transparent animationType='fade' onRequestClose={() => setConfirmDialog(null)}>
       <View style={styles.modalBackdrop}>
