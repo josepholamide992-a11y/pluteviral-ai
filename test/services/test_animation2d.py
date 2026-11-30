@@ -1,6 +1,5 @@
 """Unit and render smoke tests for the internal 2D video feature."""
 import subprocess
-from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
