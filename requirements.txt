@@ -33,4 +33,4 @@ litellm==1.103.1
 khatt[video]==0.4.0
 
 # Explicit runtime dependency for the self-hosted 2D illustration renderer.
-Pillow>=11.3,<13
+Pillow>=13,<14
