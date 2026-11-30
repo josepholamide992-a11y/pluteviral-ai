@@ -12,6 +12,7 @@ Do not give the raw MoneyPrinterTurbo master key to Android testers.
   - no secret or local `config.toml` is committed to Git.
 - `CORS_ALLOWED_ORIGINS` is empty (native-only) or lists exact trusted HTTPS origins; never `*`.
 - `PLUTEVIRAL_RENDERING_ENABLED=false` initially; missing or other values also keep video jobs disabled.
+- `PLUTEVIRAL_AI_REQUESTS_ENABLED=false` initially; script, search-term and social-metadata generation are disabled until an explicit operator opt-in.
 - Settings have to be configured in Railway's secret-variable UI. Do not paste them in chats, screenshots, logs or GitHub issues.
 
 ## Startup validation
@@ -19,6 +20,7 @@ Do not give the raw MoneyPrinterTurbo master key to Android testers.
 - A healthy `GET /ping` is **not** proof that rendering works.
 - Before connecting any client, check `/api/v1/tasks?page_size=1` with **and without** an API key: unauthenticated access must be rejected.
 - An authenticated `POST /api/v1/videos` with `PLUTEVIRAL_RENDERING_ENABLED=false` returns 503 and **does not queue a job**.
+- An authenticated `POST /api/v1/scripts` with `PLUTEVIRAL_AI_REQUESTS_ENABLED=false` returns 503 and **does not call the AI provider**.
 - **Never** test an actual render until owner confirms provider billing, quota/budget, storage and rights to use assets.
 
 ## Security / cost
