@@ -1,3 +1,5 @@
+import os
+
 from fastapi import Depends, Request
 
 from app.controllers import base
@@ -19,12 +21,26 @@ from app.utils import utils
 router = new_router(dependencies=[Depends(base.verify_token)])
 
 
+def _require_private_ai_opt_in(request: Request):
+    """Protect remote private testing from unintentional paid AI requests."""
+    if (
+        os.environ.get("PLUTEVIRAL_PRIVATE_RENDER_GATE") == "1"
+        and os.environ.get("PLUTEVIRAL_AI_REQUESTS_ENABLED") != "true"
+    ):
+        raise HttpException(
+            task_id=base.get_task_id(request),
+            status_code=503,
+            message="AI requests are disabled by the operator",
+        )
+
+
 @router.post(
     "/scripts",
     response_model=VideoScriptResponse,
     summary="Create a script for the video",
 )
 def generate_video_script(request: Request, body: VideoScriptRequest):
+    _require_private_ai_opt_in(request)
     video_script = llm.generate_script(
         video_subject=body.video_subject,
         language=body.video_language,
@@ -47,6 +63,7 @@ def generate_video_script(request: Request, body: VideoScriptRequest):
     summary="Generate video terms based on the video script",
 )
 def generate_video_terms(request: Request, body: VideoTermsRequest):
+    _require_private_ai_opt_in(request)
     video_terms = llm.generate_terms(
         video_subject=body.video_subject,
         video_script=body.video_script,
@@ -70,6 +87,7 @@ def generate_video_terms(request: Request, body: VideoTermsRequest):
 def generate_video_social_metadata(
     request: Request, body: VideoSocialMetadataRequest
 ):
+    _require_private_ai_opt_in(request)
     metadata = llm.generate_social_metadata(
         video_subject=body.video_subject,
         video_script=body.video_script,
