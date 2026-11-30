@@ -3,7 +3,7 @@
     "name": "PluteViral AI",
     "slug": "pluteviral-ai",
     "scheme": "pluteviral",
-    "version": "0.3.0",
+    "version": "0.4.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0B1020",
@@ -14,7 +14,7 @@
     "android": {
       "package": "com.plutevia.pluteviral",
       "edgeToEdgeEnabled": true,
-      "versionCode": 3
+      "versionCode": 4
     },
     "plugins": [
       "expo-secure-store"
