@@ -3,6 +3,7 @@ import unittest
 from unittest.mock import patch
 
 from pydantic import ValidationError
+from types import SimpleNamespace
 from app.models.exception import HttpException
 
 from app.controllers.v1 import llm as llm_controller
@@ -25,7 +26,7 @@ class TestLlmController(unittest.TestCase):
             patch.object(llm_controller.llm, "generate_script") as generate,
         ):
             with self.assertRaises(HttpException) as error:
-                llm_controller.generate_video_script(None, body)
+                llm_controller.generate_video_script(SimpleNamespace(headers={}), body)
             self.assertEqual(error.exception.status_code, 503)
             generate.assert_not_called()
 
