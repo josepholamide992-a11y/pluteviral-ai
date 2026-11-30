@@ -179,6 +179,44 @@ class TestVideoControllerHelpers(unittest.TestCase):
                 self.assertEqual(raised.exception.status_code, 416)
 
 
+class TestRailwayRenderOptIn(unittest.TestCase):
+    def test_remote_private_mode_rejects_render_without_owner_opt_in(self):
+        request = SimpleNamespace(headers={"x-task-id": "test-request"}, method="POST")
+        body = TaskVideoRequest(video_subject="Original music")
+        with (
+            patch.dict(os.environ, {"PLUTEVIRAL_PRIVATE_RENDER_GATE": "1"}, clear=False),
+            patch.dict(os.environ, {"PLUTEVIRAL_RENDERING_ENABLED": "false"}, clear=False),
+            patch.object(video_controller, "create_task") as task,
+        ):
+            with self.assertRaises(HttpException) as error:
+                video_controller.create_video(None, request, body)
+            self.assertEqual(error.exception.status_code, 503)
+            task.assert_not_called()
+
+    def test_remote_private_mode_accepts_explicit_owner_opt_in(self):
+        request = SimpleNamespace(headers={"x-task-id": "test-request"}, method="POST")
+        body = TaskVideoRequest(video_subject="Original music")
+        with (
+            patch.dict(os.environ, {
+                "PLUTEVIRAL_PRIVATE_RENDER_GATE": "1",
+                "PLUTEVIRAL_RENDERING_ENABLED": "true",
+            }, clear=False),
+            patch.object(video_controller, "create_task", return_value="accepted") as task,
+        ):
+            self.assertEqual(video_controller.create_video(None, request, body), "accepted")
+            task.assert_called_once_with(request, body, stop_at="video")
+
+    def test_local_mode_remains_backward_compatible(self):
+        request = SimpleNamespace(headers={"x-task-id": "test-request"}, method="POST")
+        body = TaskVideoRequest(video_subject="Original music")
+        with (
+            patch.dict(os.environ, {"PLUTEVIRAL_PRIVATE_RENDER_GATE": "0"}, clear=False),
+            patch.object(video_controller, "create_task", return_value="accepted") as task,
+        ):
+            self.assertEqual(video_controller.create_video(None, request, body), "accepted")
+            task.assert_called_once()
+
+
 class TestVideoControllerTasks(unittest.TestCase):
     @staticmethod
     def _request():

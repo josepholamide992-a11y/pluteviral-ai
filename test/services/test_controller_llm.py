@@ -1,7 +1,10 @@
+import os
 import unittest
 from unittest.mock import patch
 
 from pydantic import ValidationError
+from types import SimpleNamespace
+from app.models.exception import HttpException
 
 from app.controllers.v1 import llm as llm_controller
 from app.models.schema import (
@@ -12,6 +15,36 @@ from app.models.schema import (
 
 
 class TestLlmController(unittest.TestCase):
+    def test_remote_private_mode_rejects_unapproved_ai_spend(self):
+        """Private deployed script requests must not call an AI provider by default."""
+        body = VideoScriptRequest(video_subject="Original story")
+        with (
+            patch.dict(os.environ, {
+                "PLUTEVIRAL_PRIVATE_RENDER_GATE": "1",
+                "PLUTEVIRAL_AI_REQUESTS_ENABLED": "false",
+            }),
+            patch.object(llm_controller.llm, "generate_script") as generate,
+        ):
+            with self.assertRaises(HttpException) as error:
+                llm_controller.generate_video_script(SimpleNamespace(headers={}), body)
+            self.assertEqual(error.exception.status_code, 503)
+            generate.assert_not_called()
+
+    def test_remote_private_mode_accepts_owner_opt_in(self):
+        body = VideoScriptRequest(video_subject="Original story")
+        with (
+            patch.dict(os.environ, {
+                "PLUTEVIRAL_PRIVATE_RENDER_GATE": "1",
+                "PLUTEVIRAL_AI_REQUESTS_ENABLED": "true",
+            }),
+            patch.object(
+                llm_controller.llm, "generate_script", return_value="Original script"
+            ) as generate,
+        ):
+            result = llm_controller.generate_video_script(None, body)
+            self.assertEqual(result["data"]["video_script"], "Original script")
+            generate.assert_called_once()
+
     def test_terms_request_bounds_generated_term_count(self):
         """Ordered term prompts must not allocate arbitrary-length examples."""
         self.assertEqual(
