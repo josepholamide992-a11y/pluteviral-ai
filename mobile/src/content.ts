@@ -3,7 +3,7 @@ export type Niche = 'Storytelling' | 'Business' | 'Education' | 'Music';
 export type Draft = {
   id: string; topic: string; platform: Platform; niche: Niche;
   script: string; caption: string; hashtags: string; createdAt: number;
-  taskId?: string; status?: string; progress?: number; videoUrl?: string;
+  taskId?: string; status?: string; progress?: number; videoUrl?: string; renderKind?: '2d' | 'stock';
 };
 const hooks: Record<Niche, (subject: string) => string> = {
   Storytelling: (subject) => 'What happened next changed everything. Here is the story of ' + subject + '.',
@@ -23,6 +23,7 @@ export function isSavedDraft(value: unknown): value is Draft {
     && ['TikTok', 'YouTube Shorts', 'Instagram Reels'].includes(String(d.platform))
     && ['Storytelling', 'Business', 'Education', 'Music'].includes(String(d.niche))
     && (d.status === undefined || typeof d.status === 'string')
+    && (d.renderKind === undefined || d.renderKind === '2d' || d.renderKind === 'stock')
     && (d.taskId === undefined || (typeof d.taskId === 'string' && /^[a-z0-9-]{8,80}$/i.test(d.taskId)));
 }
 
@@ -34,7 +35,7 @@ export function applyDraftChanges(draft: Draft, changes: Partial<Draft>): Draft 
     ...draft,
     ...changes,
     ...(renderInputsChanged
-      ? { taskId: undefined, status: 'draft', progress: undefined, videoUrl: undefined }
+      ? { taskId: undefined, status: 'draft', progress: undefined, videoUrl: undefined, renderKind: undefined }
       : {}),
   };
 }
