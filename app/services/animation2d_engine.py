@@ -1,7 +1,5 @@
 """CPU-only 2D character animation service. No paid external AI providers."""
 import math
-import os
-import re
 import subprocess
 import tempfile
 import threading
